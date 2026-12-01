@@ -17,6 +17,13 @@
     "retry": "We couldn’t update your cart. Please try checkout again."
   },
   "spuds_footer": { "info": "Help & information" },
+  "spuds_pet_upload": {
+    "close": "Close pet photo upload",
+    "loading": "Loading the photo form…",
+    "unavailable": "The photo form hasn’t loaded. Please try again.",
+    "retry": "Reload form",
+    "contact": "Contact us"
+  },
   "spuds_catalog": { "categories": "Filter products by category", "all": "All products", "error": "This category could not load. Please try again.", "updated": "Showing {{ category }}" },
   "spuds_hero": { "shop_category": "Shop {{ category }}" },
   "spuds_navigation": {"contact": "Contact"},

@@ -34,11 +34,23 @@
           <dialog id="PetUpload-{{ section.id }}" class="spuds-pet-upload__dialog" aria-label="{{ section.settings.upload_label | escape }}">
             <div class="spuds-pet-upload__panel">
               <form method="dialog" class="spuds-pet-upload__dismiss">
-                <button type="submit" class="spuds-pet-upload__close" aria-label="Close pet photo upload" autofocus>Close &#215;</button>
+                <button type="submit" class="spuds-pet-upload__close" aria-label="{{ 'spuds_pet_upload.close' | t }}" autofocus><span aria-hidden="true">&#215;</span></button>
               </form>
-              {% for block in upload_blocks %}
-                {% render block %}
-              {% endfor %}
+              <div class="spuds-pet-upload__body">
+                <div class="spuds-pet-upload__fields">
+                  {% for block in upload_blocks %}
+                    {% render block %}
+                  {% endfor %}
+                </div>
+                <div class="spuds-pet-upload__status" role="status">
+                  <p data-pet-upload-loading>{{ 'spuds_pet_upload.loading' | t }}</p>
+                  <div data-pet-upload-recovery hidden>
+                    <p>{{ 'spuds_pet_upload.unavailable' | t }}</p>
+                    <button type="button" data-pet-upload-retry>{{ 'spuds_pet_upload.retry' | t }}</button>
+                    {% if pages['contact'] != blank %}<a href="{{ pages['contact'].url }}">{{ 'spuds_pet_upload.contact' | t }}</a>{% endif %}
+                  </div>
+                </div>
+              </div>
             </div>
           </dialog>
         </spuds-pet-upload>
@@ -67,8 +79,8 @@
     margin: 0;
     padding: 0;
     border: 0;
-    background: rgb(7 27 61 / 70%);
-    color: #071b3d;
+    background: rgb(7 27 61 / 72%);
+    color: var(--navy);
     text-align: left;
   }
   .spuds-pet-upload__dialog[open] { display: grid; place-items: center; }
@@ -76,27 +88,58 @@
   html:has(.spuds-pet-upload__dialog[open]) { overflow: hidden; }
   .spuds-pet-upload__panel {
     box-sizing: border-box;
-    width: 40vw;
-    max-height: 86dvh;
-    padding: 1.3vw 2.5vw 2.5vw;
+    width: min(32rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2.5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: white;
+    background: var(--cream);
+    border: 1px solid var(--navy);
+    border-top: 5px solid var(--pink);
+    border-radius: 10px;
+    box-shadow: 0 16px 48px rgb(7 27 61 / 28%);
   }
-  .spuds-pet-upload__dismiss { display: flex; justify-content: flex-end; margin: 0 0 .5vw; }
+  .spuds-pet-upload__body {
+    padding: 0 clamp(18px, 5vw, 34px) clamp(22px, 5vw, 34px);
+  }
+  .spuds-pet-upload__fields shopify-forms-embed {
+    --forms-heading-font: 400 clamp(26px, 5vw, 32px) var(--brush);
+    --forms-body-font: 400 16px "work-sans", var(--body);
+    --forms-base-font-size: 16px;
+    --heading-text-color: var(--navy);
+    --container-background-color: var(--cream);
+    --form-field-border: 0 0 0 1px rgb(7 27 61 / 44%);
+    --form-field-border-focused: 0 0 0 2px var(--navy);
+  }
+  .spuds-pet-upload__dismiss { display: flex; justify-content: flex-end; margin: 0; padding: 2px 8px 0; }
   .spuds-pet-upload__close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--navy);
     cursor: pointer;
-    padding: .7vw;
-    color: inherit;
     background: transparent;
     border: 0;
+    border-radius: 50%;
+    font: 28px/1 "work-sans", var(--body);
+  }
+  .spuds-pet-upload__close:hover { background: rgb(7 27 61 / 7%); }
+  .spuds-pet-upload__close:focus-visible { outline: 2px solid var(--navy); outline-offset: -5px; }
+  .spuds-pet-upload__fields:has([data-forms-id] > :not(style, script)) + .spuds-pet-upload__status { display: none; }
+  .spuds-pet-upload__status { padding: 12px 0; font: 16px/1.5 var(--body); }
+  .spuds-pet-upload__status p { margin: 0; }
+  .spuds-pet-upload__status button {
+    margin: 12px 14px 0 0;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--navy);
+    color: #fff;
     font: inherit;
+    cursor: pointer;
   }
-  @media (max-width: 749px) {
-    .spuds-pet-upload__panel { width: 92vw; padding: 2vw 5vw 6vw; }
-    .spuds-pet-upload__dismiss { margin-bottom: 1vw; }
-    .spuds-pet-upload__close { padding: 3vw; }
-  }
+  .spuds-pet-upload__status a { color: var(--navy); text-decoration: underline; }
 {% endstylesheet %}
 
 {% javascript %}
@@ -111,10 +154,19 @@
           if (trigger && !dialog.open) {
             // Shopify can open a separate verification window above this form.
             dialog.show();
+            this.querySelector('[data-pet-upload-loading]').hidden = false;
+            this.querySelector('[data-pet-upload-recovery]').hidden = true;
+            this.loadingTimer = window.setTimeout(() => {
+              this.querySelector('[data-pet-upload-loading]').hidden = true;
+              this.querySelector('[data-pet-upload-recovery]').hidden = false;
+            }, 8000);
             this.backgroundRegions = [...document.querySelectorAll('header, footer, main, .shopify-section')]
               .filter(region => !region.inert && !region.contains(dialog) && !dialog.contains(region));
             this.backgroundRegions.push(trigger);
             for (const region of this.backgroundRegions) region.inert = true;
+          } else if (event.target.closest('[data-pet-upload-retry]')) {
+            try { sessionStorage.setItem('spuds-pet-upload-reopen', dialog.id); } catch {}
+            window.location.reload();
           } else if (event.target === dialog) {
             dialog.close();
           }
@@ -134,8 +186,19 @@
       }
 
       restoreBackground() {
+        window.clearTimeout(this.loadingTimer);
         for (const region of this.backgroundRegions) region.inert = false;
         this.backgroundRegions = [];
+      }
+
+      connectedCallback() {
+        const dialog = this.querySelector('dialog');
+        if (!dialog) return;
+        try {
+          if (sessionStorage.getItem('spuds-pet-upload-reopen') !== dialog.id) return;
+          sessionStorage.removeItem('spuds-pet-upload-reopen');
+          this.querySelector('[data-pet-upload-open]').click();
+        } catch {}
       }
 
       disconnectedCallback() {
