@@ -1,4 +1,6 @@
 {{ 'spuds-homepage.css' | asset_url | stylesheet_tag }}
+{% assign pet_blocks = section.blocks | where: 'type', 'pet' %}
+{% assign upload_blocks = section.blocks | where: 'type', '@app' %}
 <section class="spuds-home" id="SpudsGallery-{{ section.id }}">
   <div class="spuds-shell">
     <div class="spuds-gallery">
@@ -12,7 +14,7 @@
       <div class="spuds-gallery__clothesline">
         <img width="2048" height="297" class="spuds-gallery__line" src="{{ 'HP-ClothesLine.png' | asset_url }}" alt="" aria-hidden="true">
         <div class="spuds-gallery__grid">
-          {% for block in section.blocks %}
+          {% for block in pet_blocks %}
             <div class="spuds-pet" {{ block.shopify_attributes }}>
               {% if block.settings.image != blank %}
                 {{ block.settings.image | image_url: width: 700 | image_tag: loading: 'lazy', alt: block.settings.alt }}
@@ -23,13 +25,125 @@
           {% endfor %}
         </div>
       </div>
-      <a class="spuds-button spuds-gallery__upload" href="{{ section.settings.upload_link }}">
-        {{ section.settings.upload_label }}
-        <img width="30" height="33" src="{{ 'Graphic-Upload.svg' | asset_url }}" alt="" aria-hidden="true">
-      </a>
+      {% if upload_blocks.size > 0 and section.settings.upload_label != blank %}
+        <spuds-pet-upload>
+          <button type="button" class="spuds-button spuds-gallery__upload" aria-haspopup="dialog" aria-controls="PetUpload-{{ section.id }}" data-pet-upload-open>
+            {{ section.settings.upload_label | escape }}
+            <img width="30" height="33" src="{{ 'Graphic-Upload.svg' | asset_url }}" alt="">
+          </button>
+          <dialog id="PetUpload-{{ section.id }}" class="spuds-pet-upload__dialog" aria-label="{{ section.settings.upload_label | escape }}">
+            <div class="spuds-pet-upload__panel">
+              <form method="dialog" class="spuds-pet-upload__dismiss">
+                <button type="submit" class="spuds-pet-upload__close" aria-label="Close pet photo upload" autofocus>Close &#215;</button>
+              </form>
+              {% for block in upload_blocks %}
+                {% render block %}
+              {% endfor %}
+            </div>
+          </dialog>
+        </spuds-pet-upload>
+      {% elsif section.settings.upload_link != blank and section.settings.upload_label != blank %}
+        <a class="spuds-button spuds-gallery__upload" href="{{ section.settings.upload_link | escape }}">
+          {{ section.settings.upload_label | escape }}
+          <img width="30" height="33" src="{{ 'Graphic-Upload.svg' | asset_url }}" alt="" aria-hidden="true">
+        </a>
+      {% endif %}
     </div>
   </div>
 </section>
+
+{% stylesheet %}
+  spuds-pet-upload { display: block; }
+  spuds-pet-upload:not(:defined) [data-pet-upload-open] { visibility: hidden; }
+  spuds-pet-upload [data-pet-upload-open] { cursor: pointer; }
+  .spuds-pet-upload__dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(7 27 61 / 70%);
+    color: #071b3d;
+    text-align: left;
+  }
+  .spuds-pet-upload__dialog[open] { display: grid; place-items: center; }
+  .spuds-pet-upload__dialog:not([open]) { display: none; }
+  html:has(.spuds-pet-upload__dialog[open]) { overflow: hidden; }
+  .spuds-pet-upload__panel {
+    box-sizing: border-box;
+    width: 40vw;
+    max-height: 86dvh;
+    padding: 1.3vw 2.5vw 2.5vw;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: white;
+  }
+  .spuds-pet-upload__dismiss { display: flex; justify-content: flex-end; margin: 0 0 .5vw; }
+  .spuds-pet-upload__close {
+    cursor: pointer;
+    padding: .7vw;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font: inherit;
+  }
+  @media (max-width: 749px) {
+    .spuds-pet-upload__panel { width: 92vw; padding: 2vw 5vw 6vw; }
+    .spuds-pet-upload__dismiss { margin-bottom: 1vw; }
+    .spuds-pet-upload__close { padding: 3vw; }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  if (!customElements.get('spuds-pet-upload')) {
+    customElements.define('spuds-pet-upload', class extends HTMLElement {
+      constructor() {
+        super();
+        this.backgroundRegions = [];
+        this.addEventListener('click', (event) => {
+          const dialog = this.querySelector('dialog');
+          const trigger = event.target.closest('[data-pet-upload-open]');
+          if (trigger && !dialog.open) {
+            // Shopify can open a separate verification window above this form.
+            dialog.show();
+            this.backgroundRegions = [...document.querySelectorAll('header, footer, main, .shopify-section')]
+              .filter(region => !region.inert && !region.contains(dialog) && !dialog.contains(region));
+            this.backgroundRegions.push(trigger);
+            for (const region of this.backgroundRegions) region.inert = true;
+          } else if (event.target === dialog) {
+            dialog.close();
+          }
+        });
+        this.addEventListener('keydown', (event) => {
+          const dialog = this.querySelector('dialog');
+          if (event.key === 'Escape' && dialog.open && !event.defaultPrevented) {
+            event.preventDefault();
+            dialog.close();
+          }
+        });
+        this.addEventListener('close', (event) => {
+          if (event.target !== this.querySelector('dialog')) return;
+          this.restoreBackground();
+          this.querySelector('[data-pet-upload-open]').focus({ preventScroll: true });
+        }, true);
+      }
+
+      restoreBackground() {
+        for (const region of this.backgroundRegions) region.inert = false;
+        this.backgroundRegions = [];
+      }
+
+      disconnectedCallback() {
+        this.restoreBackground();
+      }
+    });
+  }
+{% endjavascript %}
 
 {% schema %}
 {
@@ -43,6 +157,7 @@
     {"type":"url","id":"upload_link","label":"Upload link"}
   ],
   "blocks":[
+    {"type":"@app"},
     {
       "type":"pet",
       "name":"Pet photo",
