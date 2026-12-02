@@ -18,9 +18,10 @@
     text-wrap: balance;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .spuds-gift-bar span { animation: spuds-gift-flash 2s ease-in-out 2; }
+    .spuds-gift-bar { animation: spuds-gift-flash 2.6s steps(1, end) infinite; }
     @keyframes spuds-gift-flash {
-      50% { color: #ffcf51; }
+      0%, 100% { background-color: #071b3d; color: #fff2db; }
+      50% { background-color: #ffcf51; color: #071b3d; }
     }
   }
 {% endstylesheet %}
