@@ -23,6 +23,8 @@
     assign page_title = 'spuds_foundation.page_title' | t
     assign page_description = 'spuds_foundation.page_description' | t
   endif
+  assign normalized_page_title = page_title | downcase
+  assign normalized_shop_name = shop.name | downcase
   assign og_title = page_title | default: shop.name
   assign og_url = canonical_url | default: request.origin
   assign og_type = 'website'
@@ -78,6 +80,9 @@
 {%- endif -%}
 
 {%- if request.page_type == 'product' -%}
+  {%- unless product.tags contains 'spuds-gift-with-purchase' -%}
+    <script type="application/ld+json">{{ product | structured_data }}</script>
+  {%- endunless -%}
   <meta
     property="og:price:amount"
     content="{{ product.price | money_without_currency | strip_html }}"
@@ -108,10 +113,10 @@
 >
 
 <title>
-  {{ page_title }}
+  {{ page_title | escape_once }}
   {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
   {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
-  {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+  {%- unless normalized_page_title contains normalized_shop_name %} &ndash; {{ shop.name }}{% endunless -%}
 </title>
 
 <link
