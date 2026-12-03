@@ -1697,6 +1697,10 @@
   }
 
   .spuds-hero--extended .spuds-hero__actions .spuds-button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--hero-button-size);
+    white-space: normal;
+    overflow-wrap: anywhere;
     min-height: 10.67vw;
     padding: 1.705vw 2vw;
     gap: .775vw;
@@ -1756,7 +1760,9 @@
   }
 
   .spuds-hero--mobile-photo .spuds-hero__copy .spuds-hero__actions {
-    width: 29vw;
+    width: max-content;
+    min-width: 29vw;
+    max-width: 92vw;
     margin: 0 0 3.2vw 4vw;
   }
 }
