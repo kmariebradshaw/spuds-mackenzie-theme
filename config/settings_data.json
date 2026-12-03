@@ -105,6 +105,20 @@
     "variant_button_border_width": 1,
     "variant_button_radius": 0,
     "variant_button_width": "equal-width-buttons",
+    "sections": {
+      "spuds-welcome-popup": {
+        "type": "spuds-welcome-popup",
+        "settings": {
+          "enabled": true,
+          "delay": 5,
+          "heading": "Get 20% Off",
+          "offer": "<p>Enter your email to get 20% off your first order and a <strong>Free Commemorative 2.3oz. Spuds Can</strong> with orders of $75 or more after discounts.</p>",
+          "cta": "GET MY 20% OFF",
+          "code": "WELCOME20",
+          "snooze_on_dismiss": true
+        }
+      }
+    },
     "content_for_index": [],
     "blocks": {
       "16402201646364517832": {
@@ -116,6 +130,17 @@
         "type": "shopify://apps/managed-markets/blocks/adaptive_pricing_banner/01a04a8f-9b00-7a7d-a048-ecae6789cdfc",
         "disabled": false,
         "settings": {}
+      },
+      "6159598353363395418": {
+        "type": "shopify://apps/google-youtube/blocks/store_widget/14ec7bd0-ac77-49a9-9417-90752398bdff",
+        "disabled": false,
+        "settings": {
+          "widget_position": "LEFT_BOTTOM",
+          "side_margin": 36,
+          "bottom_margin": 36,
+          "mobile_side_margin": 16,
+          "mobile_bottom_margin": 46
+        }
       }
     },
     "color_palette": {
